@@ -1,6 +1,6 @@
 {
   "name": "eonje-date",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "한국어 날짜·시간 표현 파서: '내일 오후 3시', '다음 주 화요일', '25일부터 27일까지'를 실제 날짜로",
   "type": "module",
   "main": "dist/index.cjs",

@@ -16,6 +16,13 @@ export interface RecSpec {
   lunar?: { m: number; d: number; leap: boolean };
   /** 하루 중 시각(분). 없으면 종일 */
   minute?: number;
+  /** 하루에 여러 번일 때의 모든 시각(분, 오름차순). minute은 그중 첫 번째 */
+  minutes?: number[];
+  /** 요일·날짜 없이 횟수만 ("주 3회"): 주기(freq)마다 몇 번 */
+  perPeriod?: number;
+  /** 빼는 날 ("공휴일 제외"). RRULE로는 못 나타내서 펼칠 때만 적용 */
+  except?: Array<'holidays' | 'weekends'>;
+  skipDay?: (n: number) => boolean;
   /** 매시 정각 */
   top?: boolean;
   weekStart: 'monday' | 'sunday';
@@ -91,6 +98,7 @@ export function firstDay(s: RecSpec, from: number, skipFrom = false): number | n
 /** 반복 일정의 실제 시각들 (ms). start = 첫 번째 일정 시각 */
 export function expand(s: RecSpec, start: number, tz: TimeZone, limit: number, after = -Infinity, until = Infinity): number[] {
   const out: number[] = [];
+  if (s.perPeriod) return out; // 횟수만 있으면 날짜를 정할 수 없다
   const end = Math.min(until, s.until ?? Infinity);
   const max = s.count ?? Infinity;
   let made = 0;
@@ -101,17 +109,23 @@ export function expand(s: RecSpec, start: number, tz: TimeZone, limit: number, a
   }
   const w = toWall(start, tz);
   const d0 = dayNum(w.y, w.m, w.d);
-  const at = (n: number) => {
+  const at = (n: number, min?: number) => {
     const d = ymd(n);
-    return fromWall({ y: d.y, m: d.m, d: d.d, h: w.h, mi: w.mi, s: w.s, ms: 0 }, tz);
+    if (min === undefined) return fromWall({ y: d.y, m: d.m, d: d.d, h: w.h, mi: w.mi, s: w.s, ms: 0 }, tz);
+    return fromWall({ y: d.y, m: d.m, d: d.d, h: Math.floor(min / 60), mi: min % 60, s: 0, ms: 0 }, tz);
   };
   const spec: RecSpec = s.freq === 'WEEKLY' && !s.byDay ? { ...s, byDay: [{ wd: weekday(d0) }] } : s;
-  for (let n = d0, k = 0; out.length < limit && made < max && k < 366 * 200; n++, k++) {
-    if (!dayMatches(spec, n, d0)) continue;
-    const t = at(n);
-    if (t > end) break;
-    made++;
-    if (t >= after) out.push(t);
+  const times: Array<number | undefined> = s.minutes && s.minutes.length > 1 ? s.minutes : [undefined];
+  days: for (let n = d0, k = 0; out.length < limit && made < max && k < 366 * 200; n++, k++) {
+    if (!dayMatches(spec, n, d0) || s.skipDay?.(n)) continue;
+    for (const min of times) {
+      const t = at(n, min);
+      if (t < start) continue; // 첫날에 이미 지난 시각
+      if (t > end) break days;
+      if (out.length >= limit || made >= max) break days;
+      made++;
+      if (t >= after) out.push(t);
+    }
   }
   return out;
 }
@@ -137,6 +151,12 @@ export function rruleOf(s: RecSpec, allDay: boolean, tz: TimeZone): string {
   } else {
     if (s.byMonth) parts.push(`BYMONTH=${s.byMonth.join(',')}`);
     if (s.byMonthDay) parts.push(`BYMONTHDAY=${s.byMonthDay.join(',')}`);
+  }
+  if (s.minutes && s.minutes.length > 1) {
+    // BYHOUR×BYMINUTE는 모든 조합이라, 시각들이 그 조합과 같을 때만 쓴다 (9:00·18:00은 되고 9:00·18:30은 안 됨)
+    const hs = [...new Set(s.minutes.map((m) => Math.floor(m / 60)))];
+    const ms = [...new Set(s.minutes.map((m) => m % 60))];
+    if (hs.length * ms.length === s.minutes.length) parts.push(`BYHOUR=${hs.join(',')}`, `BYMINUTE=${ms.join(',')}`);
   }
   if (s.top) parts.push('BYMINUTE=0');
   if (s.count) parts.push(`COUNT=${s.count}`);
@@ -177,6 +197,13 @@ function daysText(byDay: Array<{ wd: number; n?: number }>): string {
 export function describeRec(s: RecSpec, tz: TimeZone): string {
   const I = s.interval;
   let t = '';
+  if (s.perPeriod) {
+    const k = s.perPeriod;
+    t = s.freq === 'DAILY' ? `하루 ${k}번` : `${s.freq === 'WEEKLY' ? '주' : s.freq === 'MONTHLY' ? '월' : '연'} ${k}회`;
+    if (s.minutes && s.minutes.length > 1) t += ' ' + s.minutes.map(hmText).join('·');
+    else if (s.minute !== undefined) t += ' ' + hmText(s.minute);
+    return t;
+  }
   switch (s.freq) {
     case 'MINUTELY':
       t = `${I}분마다`;
@@ -209,12 +236,16 @@ export function describeRec(s: RecSpec, tz: TimeZone): string {
       }
     }
   }
-  if (s.minute !== undefined && s.freq !== 'HOURLY' && s.freq !== 'MINUTELY') t += ' ' + hmText(s.minute);
+  if (s.freq !== 'HOURLY' && s.freq !== 'MINUTELY') {
+    if (s.minutes && s.minutes.length > 1) t += ' ' + s.minutes.map(hmText).join('·');
+    else if (s.minute !== undefined) t += ' ' + hmText(s.minute);
+  }
   if (s.count) t += `, ${s.count}번`;
   if (s.until !== undefined) {
     const w = toWall(s.until, tz);
     t += `, ${w.y}년 ${w.m}월 ${w.d}일까지`;
   }
+  if (s.except?.length) t += `, ${s.except.map((e) => (e === 'holidays' ? '공휴일' : '주말')).join('·')} 제외`;
   return t;
 }
 

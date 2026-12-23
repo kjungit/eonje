@@ -39,6 +39,7 @@ export function describe(r: ParsedResult | ParsedComponents, opts: DescribeOptio
   const refYear = toWall(ref.getTime(), opts.timezone ?? 'Asia/Seoul').y;
   const hasTime = (c: ParsedComponents) => c.isCertain('hour') || 'hour' in c.known;
   const one = (c: ParsedComponents) => dateText(c, refYear, opts.year) + (hasTime(c) ? ` ${timeText(c)}` : '');
+  if (result?.recurrence?.timesPerPeriod) return result.recurrence.text; // 횟수만 있으면 첫 일정이 없다
   if (result?.recurrence) return `${result.recurrence.text} (첫 번째: ${dateText(start, refYear, opts.year)})`;
   if (!end) return one(start);
   if (sameDay(start, end) && hasTime(start) && hasTime(end)) return `${dateText(start, refYear, opts.year)} ${timeText(start)} ~ ${timeText(end)}`;
