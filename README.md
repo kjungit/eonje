@@ -1,5 +1,10 @@
 # eonje (언제)
 
+[![npm](https://img.shields.io/npm/v/eonje-date?color=5eead4&label=npm)](https://www.npmjs.com/package/eonje-date)
+[![downloads](https://img.shields.io/npm/dm/eonje-date?color=5eead4)](https://www.npmjs.com/package/eonje-date)
+[![ci](https://github.com/kjungit/eonje/actions/workflows/ci.yml/badge.svg)](https://github.com/kjungit/eonje/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/eonje-date?color=5eead4)](LICENSE)
+
 한국어 문장에서 날짜·시간 표현을 찾아 실제 날짜로 바꾸는 라이브러리. 의존성 없음, TypeScript.
 
 **[직접 입력해 보기 → eonje-eta.vercel.app](https://eonje-eta.vercel.app)**
