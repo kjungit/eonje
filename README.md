@@ -95,7 +95,7 @@ class ParsedComponents {
 }
 
 interface Ambiguity {
-  kind: 'meridiem' | 'midnight' | 'nightHour' | 'lateNight' | 'dawn' | 'nextWeekday'
+  kind: 'frequency' | 'meridiem' | 'midnight' | 'nightHour' | 'lateNight' | 'dawn' | 'nextWeekday'
       | 'sameWeekday' | 'weekStart' | 'weekend' | 'past' | 'typo' | 'weekdayMismatch';
   message: string;          // 사용자에게 바로 보여 줄 수 있는 한국어
   alternatives: Date[];     // 다른 해석
@@ -143,9 +143,28 @@ occurrences(r, { limit: 5 });   // Date[]
 | 매년 3월 1일, 매년 크리스마스, 매년 5월 둘째 주 일요일 | `FREQ=YEARLY;…` |
 | 매년 추석, 매년 음력 3월 5일 | `RSCALE=DANGI;FREQ=YEARLY;BYMONTH=…` (RFC 7529) |
 | 2시간마다, 30분마다, 매시 정각 | `FREQ=HOURLY` / `MINUTELY` |
+| 매일 9시와 18시, 매일 아침 8시·저녁 8시, 매주 월요일 10시와 15시 | `BYHOUR=9,18;BYMINUTE=0` + `times` |
+| …공휴일 제외, (공휴일 제외), 공휴일 빼고, 주말 제외 | `except: ['holidays']` (RRULE에는 없음. `occurrences()`가 건너뜀) |
+| 주 3회, 일주일에 세 번, 월 2회, 하루 3번 (`frequency: true`일 때만) | `FREQ=WEEKLY` + `timesPerPeriod: 3` |
 | …10번, 총 5회 / …3월 말까지, 1월 31일까지 매일… / 4주 동안 매주… / 다음 주부터 매주… | `COUNT` / `UNTIL` / 시작일 |
 
-양력 규칙은 rrule.js로 펼친 날짜와 같은지 테스트한다. 음력 규칙(RSCALE)을 모르는 캘린더 앱이 많으니, 그런 곳에는 `occurrences()`로 펼친 날짜를 넣는다. "매일 운동해요", "일주일에 한 번"처럼 빈도만 말한 문장은 반복 일정으로 잡지 않는다.
+양력 규칙은 rrule.js로 펼친 날짜와 같은지 테스트한다. 음력 규칙(RSCALE)을 모르는 캘린더 앱이 많으니, 그런 곳에는 `occurrences()`로 펼친 날짜를 넣는다.
+
+RRULE로 다 나타낼 수 없는 경우가 셋 있다. 이때는 아래 필드와 `occurrences()`를 쓴다.
+
+```ts
+const [a] = parse('매일 9시와 18시 30분');      // 분이 다른 시각들
+a.recurrence.times;                             // ['09:00', '18:30'] (rrule에는 시각이 없다)
+
+const [b] = parse('매주 금요일 오전 9시, 공휴일 제외');
+b.recurrence.except;                            // ['holidays']
+occurrences(b, { limit: 3 });                   // 성탄절·신정을 건너뛴 금요일들
+
+const [c] = parse('주 3회 운동', { frequency: true });
+c.recurrence.timesPerPeriod;                    // 3 (freq: 'WEEKLY'). 요일이 없어 occurrences(c)는 []
+```
+
+"매일 운동해요"처럼 빈도만 말한 문장은 반복 일정으로 잡지 않는다. "주 3회", "일주일에 한 번"처럼 횟수만 있는 말은 `frequency: true`로 켤 때만 읽는다.
 
 ### 달력 도구
 
@@ -180,6 +199,7 @@ fromLunar(2026, 8, 15);          // 2026-09-25 정오 (서울)
 | `exclude` | 없음 | 날짜로 읽지 않을 말 (`['내일 배송', /로켓\s*내일/]`) |
 | `extraHolidays` | 없음 | 더할 휴일 `'YYYY-MM-DD'` 또는 `[날짜, 이름]` (영업일·"다음 공휴일"에 씀) |
 | `knownExtraHolidays` | `true` | 확인된 선거일·임시공휴일(2014~2026) 쓰기 |
+| `frequency` | `false` | "주 3회", "일주일에 세 번", "하루 3번"처럼 횟수만 있는 반복도 결과로 (`recurrence.timesPerPeriod`). 요일·날짜가 없고 일반 글에서는 일정이 아닌 경우가 많아 기본은 뺌 |
 | `now` | `false` | "지금", "당장"만 있는 표현도 결과로. 실제 글에서는 "지금도", "지금까지"처럼 일정이 아닌 경우가 대부분이라 기본은 뺌 ("지금부터 2시간"은 늘 범위로) |
 
 **오전·오후 `'auto'` 규칙**: 날짜가 있으면 1~6시는 오후, 7~11시는 오전, 12시는 정오. 날짜가 없으면 가능한 해석(1~6시는 오후만, 7~11시는 오전·오후, 12시는 정오·자정) 중 기준 시각 이후 가장 가까운 것. 어느 쪽이든 `ambiguities`에 다른 해석이 들어간다.
@@ -205,7 +225,7 @@ fromLunar(2026, 8, 15);          // 2026-09-25 정오 (서울)
 
 - 선거일·임시공휴일은 미리 알 수 없다: 2026년까지 확인된 것만 내장, 이후는 `extraHolidays`로
 - 음력 표는 2000~2061년. 그 밖은 Intl 한국 음력이 있는 환경(Node, 최신 브라우저)에서만
-- 반복: 하루 여러 시각("매일 9시와 18시"), 예외("공휴일 제외"), 요일 없는 횟수("주 3회")는 아직
+- 반복: "매일 9시부터 2시간마다"처럼 범위와 간격을 함께 쓴 것, "첫째·셋째 주만" 같은 조건은 아직. 횟수만 있는 "주 3회"는 요일을 정할 수 없어 횟수만 돌려준다
 - 단독으로 쓴 "12.25", "3.1"은 소수와 구분할 수 없어 날짜로 읽지 않는다 ("12.25(금)", "12.25 오후 3시", "12/25"는 읽음)
 - 고유명사는 내장 목록(20여 개)과 괄호, `exclude`로만 거른다. 처음 보는 제목 속 "내일"은 날짜로 읽는다
 - 사건 기준 기간은 조사 꼴("~후", "~로부터", "~기준")과 사건 낱말 목록으로 알아본다
@@ -221,7 +241,7 @@ fromLunar(2026, 8, 15);          // 2026-09-25 정오 (서울)
 - 음력 표: 2000~2061년 모든 날(2만 2천여 일)을 Intl 한국 음력과 대조
 - 대체공휴일: 2021~2028년 실제 달력과 대조. 반복 일정: 양력 규칙 37종을 rrule.js와 30번씩 대조
 - 직접 쓴 따로 둔 문장 첫 측정: v0.1 세트 정답 93%·오탐 5/52, v0.2 세트(새 기능) 정답 91%·오탐 5/47
-- gzip 약 29KB, 짧은 표현 약 24µs, 뉴스·리뷰 5,000문장 0.5초
+- gzip 약 31KB, 짧은 표현 약 24µs, 뉴스·리뷰 5,000문장 0.5초
 
 ## 개발
 

@@ -9,13 +9,14 @@ import type {
 } from './tokens.js';
 import { addMonths, dayNum, daysInMonth, holidayDay, lunarMonthLength, lunarToSolar, solarToLunar, weekday, ymd } from './calendar.js';
 import { fromWall, toWall, type TimeZone, type Wall } from './tz.js';
-import { addBusinessDaysNum, nextHoliday, nextSubstitute, type HolidayOptions } from './holidays.js';
+import { addBusinessDaysNum, isHolidayDay, nextHoliday, nextSubstitute, type HolidayOptions } from './holidays.js';
 import { describeRec, expand, firstDay, icalOf, rruleOf, type Freq, type RecSpec } from './recur.js';
 import { HOLIDAYS, LUNAR_MD_OF } from './calendar.js';
 
 export type Component = 'year' | 'month' | 'day' | 'weekday' | 'hour' | 'minute' | 'second' | 'millisecond';
 
 export type AmbiguityKind =
+  | 'frequency'
   | 'meridiem'
   | 'midnight'
   | 'nightHour'
@@ -57,6 +58,7 @@ export interface ResolvedOptions {
   eventRelative: 'skip' | 'flag';
   holidayModifiers: 'skip' | 'keep';
   now: boolean;
+  frequency: boolean;
 }
 
 export const DEFAULT_DAY_PARTS: Record<DayPart, number> = {
@@ -235,6 +237,9 @@ function canAdd(ex: Expr, a: Atom): boolean {
   // 방향 없는 기간("하루", "20년")은 다른 조각과 묶지 않는다 ("오늘 하루", "오늘20년만에")
   const dur0 = (x: Atom) => x.t === 'dur' && x.dir === 0;
   if (dur0(a) || ex.atoms.some(dur0)) return false;
+  // 횟수만 있는 반복("주 3회")은 시각·요일·총횟수하고만 묶는다 ("주 2회 25일에"의 25일은 따로)
+  const perF = (x: Atom) => x.t === 'every' && x.per !== undefined;
+  if ((perF(a) || ex.atoms.some(perF)) && /[^ATWEBCF]/.test(ex.cats + c)) return false;
   if (c === 'C') return /[FB]/.test(ex.cats);
   const isDate = !TIME_CATS.test(c) && c !== 'F';
   if (isDate && TIME_CATS.test(ex.cats)) return false;
@@ -959,6 +964,7 @@ function weak(ex: Expr, o: ResolvedOptions): boolean {
   const c = canon(ex.cats);
   if (/[FB]/.test(c)) {
     const F = find(ex.atoms, 'every');
+    if (F?.per !== undefined && !/[WEB]/.test(c)) return !o.frequency; // "주 3회": 옵션으로 켤 때만
     if (F && (F.freq === 'HOURLY' || F.freq === 'MINUTELY' || F.explicit)) return false;
     if (!F) return !c.includes('T'); // "평일"은 시각이 있어야 ("평일 오전 9시")
     return !/[WEBDXHLMAT]/.test(c); // "매일", "매주 회의" 같은 빈도만은 빼기
@@ -1011,7 +1017,7 @@ export function resolveAll(atoms: Atom[], s: string, o: ResolvedOptions): Array<
   const w = toWall(o.ref, o.timezone);
   const c: Ctx = { o, w, today: dayNum(w.y, w.m, w.d), nowMin: w.h * 60 + w.mi };
   const items = group(atoms, s);
-  type Entry = { s: number; e: number; r: ParsedResultCore; ex?: Expr; res?: Res; endRes?: Point; loneWd?: number };
+  type Entry = { s: number; e: number; r: ParsedResultCore; ex?: Expr; res?: Res; endRes?: Point; loneWd?: number; /** 범위가 아닌 한 표현 */ one?: Expr };
   const out: Entry[] = [];
   const spans: Array<{ s: number; e: number; dur: DurAtom }> = [];
   const isRec = (ex: Expr) => /[FB]/.test(ex.cats);
@@ -1135,6 +1141,7 @@ export function resolveAll(atoms: Atom[], s: string, o: ResolvedOptions): Array<
     const W0 = find(e1.atoms, 'weekday');
     out.push({
       ...(r1.rec ? { ex: e1, res: r1, endRes: end } : {}),
+      ...(!e2 && !durEnd ? { one: e1 } : {}),
       ...(canon(e1.cats) === 'W' && W0 && !W0.mod && !W0.list && !e2 ? { loneWd: W0.v } : {}),
       s: e1.s,
       e: endPos,
@@ -1157,6 +1164,64 @@ export function resolveAll(atoms: Atom[], s: string, o: ResolvedOptions): Array<
     let fromDay: number | undefined;
     let untilComp: ParsedComponents | undefined;
     let span: DurAtom | undefined;
+    const live = (from: number, step: number): Entry | undefined => {
+      for (let j = from + step; j >= 0 && j < out.length; j += step) if (!drop.has(out[j])) return out[j];
+      return undefined;
+    };
+    // 뒤에 떨어져 붙은 횟수: "매일 9시와 18시 5번", "…공휴일 제외, 총 10번"
+    const takeCount = () => {
+      const mc = /^[\s,]*(?:총|모두|전부)?\s*(\d{1,3})\s*(?:번|회|차례)(?![차째가-힣])/.exec(s.slice(x.e));
+      if (mc && !spec.count && +mc[1] >= 1) {
+        spec.count = +mc[1];
+        x.e += mc[0].length;
+      }
+    };
+    // 하루 여러 번: "매일 9시와 18시", "매일 아침 8시, 저녁 8시"
+    if (spec.minute !== undefined && !spec.perPeriod && !x.endRes && spec.freq !== 'HOURLY' && spec.freq !== 'MINUTELY') {
+      const mins = [spec.minute];
+      for (let y = live(i, 1); y; y = live(out.indexOf(y), 1)) {
+        const T2 = y.one && find(y.one.atoms, 'time');
+        if (!y.one || !T2 || /[^AT]/.test(y.one.cats) || y.r.end || y.r.role || y.res?.rec) break;
+        if (!/^(?:에)?\s*(?:,|와|과|랑|이랑|하고|및|그리고|·|\/|&)?\s*$/.test(s.slice(x.e, y.s))) break;
+        const A2 = find(y.one.atoms, 'dayPart');
+        const opt = hourOptions(T2, A2?.v, T2.ampm, o);
+        const toMin = (h: number) => (((h * 60 + (T2.before ? -T2.mi : T2.mi)) % 1440) + 1440) % 1440;
+        let m2 = toMin(opt.cands[0]);
+        // 오전·오후가 없으면 앞 시각보다 뒤인 해석을 고른다 ("오후 1시, 3시"의 3시는 오후 3시)
+        if (opt.kind === 'meridiem' && !T2.ampm && !A2) {
+          const later = [...opt.cands, ...opt.alts].map(toMin).filter((v) => v > mins[mins.length - 1]).sort((a, b) => a - b);
+          if (later.length) m2 = later[0];
+        }
+        mins.push(m2);
+        drop.add(y);
+        x.e = y.e;
+      }
+      const uniq = [...new Set(mins)].sort((a, b) => a - b);
+      if (uniq.length > 1) {
+        spec.minutes = uniq;
+        spec.minute = uniq[0];
+        takeCount();
+      }
+    }
+    // 빼는 날: "공휴일 제외", "(주말·공휴일 제외)", "공휴일 빼고 매주 월요일"
+    const except = new Set<'holidays' | 'weekends'>();
+    const exclude = () => {
+      const eat = (a: number, b: number, words: string) => {
+        for (const w of words.split(/\s*(?:과|와|및|이나|하고|,|·|\/)\s*/)) except.add(w === '주말' ? 'weekends' : 'holidays');
+        for (const y of out) if (y !== x && !drop.has(y) && y.s >= a && y.e <= b) drop.add(y);
+        x.s = Math.min(x.s, a);
+        x.e = Math.max(x.e, b);
+      };
+      const m1 = EX_AFTER.exec(s.slice(x.e));
+      if (m1) {
+        eat(x.e + m1[0].length - m1[0].trimStart().length, x.e + m1[0].trimEnd().length, m1[1]);
+        takeCount(); // "…공휴일 제외, 총 10번"
+      }
+      const h0 = Math.max(0, x.s - 40); // 바로 앞만 본다 (긴 글에서 느려지지 않게)
+      const m0 = EX_BEFORE.exec(s.slice(h0, x.s));
+      if (m0) eat(h0 + m0.index, h0 + m0.index + m0[0].trimEnd().length, m0[1]);
+    };
+    if (!spec.perPeriod && spec.freq !== 'HOURLY' && spec.freq !== 'MINUTELY') exclude();
     const take = (y: Entry | undefined, gap: string) => {
       if (!y || y.res?.rec || drop.has(y) || !BOUND_GAP.test(gap)) return;
       if (y.r.role === 'until') {
@@ -1167,9 +1232,11 @@ export function resolveAll(atoms: Atom[], s: string, o: ResolvedOptions): Array<
       x.s = Math.min(x.s, y.s);
       x.e = Math.max(x.e, y.e);
     };
-    take(out[i - 1], out[i - 1] ? s.slice(out[i - 1].e, x.s) : '');
-    take(out[i + 1], out[i + 1] ? s.slice(x.e, out[i + 1].s) : '');
-    const nx = out[i + 1];
+    const before = live(i, -1);
+    const after = live(i, 1);
+    take(before, before ? s.slice(before.e, x.s) : '');
+    take(after, after ? s.slice(x.e, after.s) : '');
+    const nx = live(i, 1);
     if (!untilComp && nx && !drop.has(nx) && nx.r.role === 'until' && !nx.res?.rec && /^\s*[가-힣]{1,6}\s*,?\s*$/.test(s.slice(x.e, nx.s))) {
       const cand = nx.r.end ?? nx.r.start;
       const startMs0 = toComponents(x.res.start, o.timezone).date().getTime();
@@ -1196,6 +1263,38 @@ export function resolveAll(atoms: Atom[], s: string, o: ResolvedOptions): Array<
         if (x.endRes) x.endRes = { ...x.endRes, day: x.endRes.day + shift };
       }
     }
+    if (!spec.perPeriod && spec.freq !== 'HOURLY' && spec.freq !== 'MINUTELY') exclude(); // "…3월 말까지, 공휴일 제외"
+    if (except.has('weekends')) {
+      // 매일·매주는 요일 규칙으로 바꿔 RRULE에도 그대로 담는다. 그 밖(매달 15일 등)은 펼칠 때 건너뛴다
+      if (spec.freq === 'DAILY' && spec.interval === 1 && !spec.byDay) {
+        spec.freq = 'WEEKLY';
+        spec.byDay = [1, 2, 3, 4, 5].map((wd) => ({ wd }));
+        except.delete('weekends');
+      } else if (spec.freq === 'WEEKLY' && spec.byDay && spec.byDay.some((b) => b.wd % 6 !== 0)) {
+        spec.byDay = spec.byDay.filter((b) => b.wd % 6 !== 0);
+        except.delete('weekends');
+      }
+    }
+    if (except.size) {
+      spec.except = (['holidays', 'weekends'] as const).filter((e) => except.has(e));
+      const noHoliday = except.has('holidays');
+      const noWeekend = except.has('weekends');
+      spec.skipDay = (n) => (noHoliday && isHolidayDay(n, o.holidayOpts)) || (noWeekend && weekday(n) % 6 === 0);
+    }
+    if (spec.minutes && fromDay === undefined) {
+      // 오늘 남은 시각이 있으면 오늘부터 ("매일 9시와 18시"를 낮 12시에 말하면 오늘 18시)
+      let n0 = firstDay(spec, c.today);
+      let rest = n0 === c.today ? spec.minutes.filter((m) => m >= c.nowMin) : spec.minutes;
+      if (n0 !== null && !rest.length) {
+        n0 = firstDay(spec, c.today, true);
+        rest = spec.minutes;
+      }
+      if (n0 !== null) res = { ...res, start: { ...res.start, day: n0, min: rest[0] } };
+    } else if (spec.minutes) res = { ...res, start: { ...res.start, min: spec.minutes[0] } };
+    if (spec.byDay && spec.freq === 'WEEKLY' && !spec.byDay.some((b) => b.wd === weekday(normDay(res.start)))) {
+      const n1 = firstDay(spec, normDay(res.start));
+      if (n1 !== null) res = { ...res, start: { ...res.start, day: n1, min: spec.minute ?? res.start.min } };
+    }
     const startMs = toComponents(res.start, o.timezone).date().getTime();
     if (untilComp) {
       if (untilComp.isCertain('hour')) spec.until = untilComp.date().getTime();
@@ -1216,6 +1315,14 @@ export function resolveAll(atoms: Atom[], s: string, o: ResolvedOptions): Array<
     res.rec = spec;
     const allDay = spec.minute === undefined && spec.freq !== 'HOURLY' && spec.freq !== 'MINUTELY';
     const rec = buildRecurrence(spec, startMs, allDay, o.timezone);
+    // 규칙의 첫날이 빠지는 날이면(공휴일) 결과의 start는 실제 첫 일정으로
+    if (spec.skipDay) {
+      const first = expand(spec, startMs, o.timezone, 1)[0];
+      if (first !== undefined && first !== startMs) {
+        const fw = toWall(first, o.timezone);
+        res = { ...res, start: { ...res.start, day: dayNum(fw.y, fw.m, fw.d), min: fw.h * 60 + fw.mi } };
+      }
+    }
     if (x.endRes && normDay(x.endRes) === normDay(res.start) && spec.minute !== undefined) rec.text = rec.text.replace(hm(spec.minute), `${hm(spec.minute)}~${hm(x.endRes.min).replace(/^(오전|오후) /, (m0) => (hm(spec.minute!).startsWith(m0.trim()) ? '' : m0))}`);
     x.r = {
       ...x.r,
@@ -1291,9 +1398,22 @@ export interface Recurrence {
   rrule: string;
   /** DTSTART와 RRULE 두 줄 (iCalendar) */
   ical: string;
+  /** 하루에 여러 번일 때의 시각들 ('09:00', '18:00'). rrule의 BYHOUR·BYMINUTE로 못 나타내는 조합이면 rrule에는 첫 시각만 있다 */
+  times?: string[];
+  /** 빼는 날 ("공휴일 제외", "주말 제외"). RRULE에는 없으니 occurrences()로 펼친 날짜를 쓴다 */
+  except?: Array<'holidays' | 'weekends'>;
+  /** 요일·날짜 없이 횟수만 ("주 3회"): freq마다 몇 번. 이때 occurrences()는 빈 배열 */
+  timesPerPeriod?: number;
   /** "매주 월·수·금 오전 9시" */
   text: string;
 }
+
+// 빼는 날: "공휴일 제외", "(주말·공휴일 제외)", "공휴일 빼고 매주 월요일"
+const EX_WORD = '(?:법정\\s*)?공휴일|휴일|빨간\\s*날|주말';
+const EX_LIST = `((?:${EX_WORD})(?:\\s*(?:과|와|및|이나|하고|,|·|\\/)\\s*(?:${EX_WORD}))*)`;
+const EX_VERB = '(?:제외(?:하고|하며|한|함)?|빼고는?|빼곤|말고|쉬고|쉼|쉽니다|쉬어요|휴무)';
+const EX_AFTER = new RegExp(`^(?:에|엔|에는)?[\\s,]*[(\\[（]?\\s*(?:단\\s*,?\\s*)?${EX_LIST}\\s*(?:은|는|엔|에는|만|을|를)?\\s*${EX_VERB}\\s*[)\\]）]?`);
+const EX_BEFORE = new RegExp(`${EX_LIST}\\s*(?:은|는|엔|에는|만|을|를)?\\s*${EX_VERB}\\s*,?\\s*$`);
 
 const REC_DATA = new WeakMap<Recurrence, { spec: RecSpec; start: number; tz: TimeZone }>();
 
@@ -1325,6 +1445,9 @@ function buildRecurrence(spec: RecSpec, start: number, allDay: boolean, tz: Time
   }
   if (spec.count) r.count = spec.count;
   if (spec.until !== undefined) r.until = new Date(spec.until);
+  if (spec.minutes && spec.minutes.length > 1) r.times = spec.minutes.map((m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  if (spec.except?.length) r.except = [...spec.except];
+  if (spec.perPeriod) r.timesPerPeriod = spec.perPeriod;
   REC_DATA.set(r, { spec, start, tz });
   return r;
 }
@@ -1352,7 +1475,9 @@ function resolveRec(ex: Expr, c: Ctx, fromDay?: number): Res | null {
   if (F?.top) spec.top = true;
   if (C) spec.count = C.v;
   const wds = W ? W.list ?? [W.v] : E ? [6, 0] : B ? [1, 2, 3, 4, 5] : undefined;
-  switch (spec.freq) {
+  const per = F?.per !== undefined && !wds ? F.per : undefined;
+  if (per !== undefined) spec.perPeriod = per;
+  else switch (spec.freq) {
     case 'DAILY':
       if (wds) {
         spec.freq = 'WEEKLY';
@@ -1418,6 +1543,12 @@ function resolveRec(ex: Expr, c: Ctx, fromDay?: number): Res | null {
       t = fromWall({ ...w, mi: 0, s: 0, ms: 0 }, o.timezone) + 3600000;
     } else t = o.ref + step;
     start = pointOf(t, c, ['year', 'month', 'day', 'hour', 'minute']);
+  } else if (per !== undefined) {
+    // 요일·날짜가 없어 첫 일정을 정할 수 없다: 시작은 오늘(또는 "~부터"의 날)
+    amb.push({ kind: 'frequency', message: `횟수만 있어 요일·날짜는 정하지 않았어요 (${describeRec(spec, o.timezone)})`, alts: [] });
+    start = { day: fromDay ?? today, min: minute ?? 720, sec: 0, ms: 0, known };
+    const pd = ymd(start.day);
+    return { start, amb, tags: ['recurring', 'frequency'], rec: spec, ym: { y: pd.y, m: pd.m } };
   } else {
     const from = fromDay ?? today;
     let n = firstDay(spec, from);

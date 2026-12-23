@@ -1,5 +1,14 @@
 # 변경 기록
 
+## 0.4.0
+
+반복 일정에서 못 읽던 세 가지.
+
+- **하루 여러 번**: "매일 9시와 18시", "매일 아침 8시, 저녁 8시", "매주 월요일 10시와 15시"를 한 반복으로. `recurrence.times`(`['09:00', '18:00']`)가 붙고, RRULE은 `BYHOUR=9,18;BYMINUTE=0`. 분이 달라 RRULE로 못 쓰는 조합(9:00·18:30)은 `times`와 `occurrences()`로
+- **빼는 날**: "공휴일 제외", "(공휴일 제외)", "공휴일 빼고", "주말 제외", "주말과 공휴일 제외". `recurrence.except`가 붙고 `occurrences()`가 그날을 건너뛴다. 횟수("10번")는 실제로 하는 날만 센다. "매일 … 주말 제외"는 평일 규칙으로 바꿔 RRULE에 그대로 담는다
+- **횟수만 있는 반복**: "주 3회", "일주일에 세 번", "월 2회", "하루 3번", "연 2회". 요일·날짜가 없어 일정을 정할 수 없고 일반 글에서는 일정이 아닌 경우가 많아(KLUE 뉴스·리뷰 2만 6천 문장에서 15번, 모두 일정 아님) **`frequency: true`로 켤 때만** 읽는다. `recurrence.timesPerPeriod`가 붙고 `occurrences()`는 빈 배열
+- 새 필드: `recurrence.times`, `recurrence.except`, `recurrence.timesPerPeriod`. 새 모호함 종류 `frequency`
+
 ## 0.3.2
 
 npm 패키지 이름은 `eonje-date`. 동작은 0.3.1과 같고 패키지 구성만 고침.

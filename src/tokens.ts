@@ -43,7 +43,7 @@ export type EdgeAtom = Pos & { t: 'edge'; v: 'first' | 'last' };
 export type LunarAtom = Pos & { t: 'lunar' };
 export type HolidayRefAtom = Pos & { t: 'holidayRef'; kind: 'substitute' | 'next' | 'nextBusiness'; attributive?: boolean };
 export type Freq = 'MINUTELY' | 'HOURLY' | 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
-export type EveryAtom = Pos & { t: 'every'; freq?: Freq; interval: number; top?: boolean; explicit?: boolean };
+export type EveryAtom = Pos & { t: 'every'; freq?: Freq; interval: number; top?: boolean; explicit?: boolean; /** 주기마다 몇 번 ("주 3회"): 요일·날짜 없음 */ per?: number };
 export type WeekdaysAtom = Pos & { t: 'weekdays' };
 export type CountAtom = Pos & { t: 'count'; v: number };
 
@@ -592,15 +592,31 @@ const rWeekdays = re('평일');
 const rCount = re(`(\\d{1,5}|${NATIVE_RE}|[일이삼사오육칠팔구십]{1,6}?)\\s*(번|회|차례)(?:만)?`);
 const rCountTotal = re(`(?:총|모두|전부)\\s*(\\d{1,5}|${NATIVE_RE}|[일이삼사오육칠팔구십]{1,6}?)\\s*(번|회|차례)`);
 
+// 횟수만 있는 반복: "주 3회", "일주일에 세 번", "월 2회", "하루 3번", "연 2회"
+const rPer = re(
+  `(매주|일주일에|1주일에|한\\s*주에|1주에|주|매달|매월|한\\s*달에|1개월에|월|매일|하루에|하루|1일에|일|매년|1년에|일\\s*년에|한\\s*해에|연|년)\\s*(\\d{1,2}|${NATIVE_RE})\\s*(번|회|차례)(?:씩)?(?=이상|이하|정도|쯤|가량|[은는이가을를도만에]|[^가-힣]|$)`,
+);
+const PER_FREQ = (w: string): Freq => (/주/.test(w) ? 'WEEKLY' : /달|월/.test(w) ? 'MONTHLY' : /년|해|연/.test(w) ? 'YEARLY' : 'DAILY');
+
 const mEvery: Matcher = (s, i, prev) => {
   if (prev && /^(weekday|weekend|weekdays|dayPart|time|day|holiday)$/.test(prev.t) && prev.e === i && run(rMaeda, s, i))
     return { e: i + 2, atoms: [{ t: 'every', interval: 1, s: i, e: i + 2 }] };
-  let m = run(rEveryN, s, i);
+  let m = run(rPer, s, i);
+  // 한 글자짜리("주", "월", "일", "연", "년")는 앞이 글자·숫자면 다른 낱말의 끝 ("이번 주 3회", "2일 3회")
+  // 한 글자 + 고유어 수는 띄어 썼을 때만 ("주 세 번"은 되고 "연석회의"는 아님)
+  if (m && m[1].length === 1 && !/\d/.test(m[2]) && !/\s/.test(s[i + 1] ?? '')) m = null;
+  if (m && !(m[1].length === 1 && i > 0 && /[가-힣0-9A-Za-z]/.test(s[i - 1])) && !(m[1].length === 1 && /(?:이번|다음|지난|저번|담|요번)\s*$/.test(s.slice(Math.max(0, i - 4), i)))) {
+    const n = readNumber(m[2]);
+    if (n && Number.isInteger(n.v) && n.v >= 1 && n.v <= 99)
+      return { e: i + m[0].length, atoms: [{ t: 'every', freq: PER_FREQ(m[1]), interval: 1, per: n.v, s: i, e: i + m[0].length }] };
+  }
+  m = run(rEveryN, s, i);
   if (m) {
     const n = readNumber(m[1]);
     if (!n || n.v < 1 || !Number.isInteger(n.v)) return null;
     const a: EveryAtom = { t: 'every', freq: EVERY_UNIT[m[2]], interval: n.v, s: i, e: i + m[0].length };
     if (m[3] === '마다') a.explicit = true;
+    else if (n.v === 1) a.per = 1; // "일주일에 한 번"
     return { e: a.e, atoms: [a] };
   }
   m = run(rEveryDayWord, s, i);

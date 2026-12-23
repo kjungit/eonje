@@ -31,7 +31,7 @@ export {
   type LunarDate,
 } from './calendar-api.js';
 
-export const VERSION = '0.3.2';
+export const VERSION = '0.4.0';
 
 export interface ParseOptions {
   /** 기준 시각. 기본: 지금 */
@@ -69,6 +69,9 @@ export interface ParseOptions {
   /** "지금", "당장"만 있는 표현도 결과로 (기준 시각). 기본 false: 실제 글에서는 "지금도", "지금까지"처럼 일정이 아닌 경우가 대부분.
    *  "지금부터 2시간"처럼 범위의 시작으로는 늘 쓴다 */
   now?: boolean;
+  /** "주 3회", "일주일에 세 번", "하루 3번"처럼 횟수만 있는 반복도 결과로. 기본 false: 요일·날짜가 없어 일정을 정할 수 없고,
+   *  일반 글에서는 일정이 아닌 경우가 많다. 켜면 `recurrence.timesPerPeriod`가 붙는다 */
+  frequency?: boolean;
 }
 
 function resolveOptions(o: ParseOptions): ResolvedOptions {
@@ -91,6 +94,7 @@ function resolveOptions(o: ParseOptions): ResolvedOptions {
     eventRelative: o.eventRelative ?? 'skip',
     holidayModifiers: o.holidayModifiers ?? 'skip',
     now: o.now ?? false,
+    frequency: o.frequency ?? false,
   };
 }
 
