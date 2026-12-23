@@ -1,5 +1,8 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -20,3 +23,5 @@ jobs:
       - run: npm run build
       - run: npm run smoke
       - run: npm run eval
+      - name: site 번들이 src와 같은지 확인
+        run: npm run build:site && git diff --exit-code site/eonje.iife.js

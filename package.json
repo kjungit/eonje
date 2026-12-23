@@ -29,6 +29,7 @@
     "bench": "tsx bench/run.ts",
     "size": "node scripts/size.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "build:site": "esbuild src/index.ts --bundle --format=iife --global-name=Eonje --target=es2019 --charset=utf8 --minify --outfile=site/eonje.iife.js",
     "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run smoke",
     "eval:klue": "sh eval/klue/fetch.sh && tsx eval/klue/run.ts dev"
   },
