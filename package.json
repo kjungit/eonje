@@ -57,7 +57,7 @@
     "type": "git",
     "url": "git+https://github.com/kjungit/eonje.git"
   },
-  "homepage": "https://github.com/kjungit/eonje#readme",
+  "homepage": "https://eonje-eta.vercel.app",
   "bugs": {
     "url": "https://github.com/kjungit/eonje/issues"
   }

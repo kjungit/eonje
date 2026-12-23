@@ -2,6 +2,8 @@
 
 한국어 문장에서 날짜·시간 표현을 찾아 실제 날짜로 바꾸는 라이브러리. 의존성 없음, TypeScript.
 
+**[직접 입력해 보기 → eonje-eta.vercel.app](https://eonje-eta.vercel.app)**
+
 ```ts
 import { parse, parseDate, describe, occurrences } from 'eonje';
 
