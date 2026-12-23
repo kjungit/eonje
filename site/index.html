@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>언제 eonje · 한국어 날짜·시간 파서</title>
+<meta name="description" content="한국어 문장에 섞인 날짜와 시간 표현을 찾아 Date로 바꿔 주는 TypeScript 라이브러리. 의존성 없음.">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;line-height:1.65;word-break:keep-all;font-size:16px}
+h1,h2,h3,p,pre,ul,li{margin:0;padding:0}ul{list-style:none}
+h1,h2,h3{line-height:1.22;text-wrap:balance}
+pre,code,.ver,.npm,.dv,.ds,.out,.sv,.tbl{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+pre{font-size:13.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+mark{background:none;color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.main{max-width:1080px;margin:0 auto;padding:0 24px}
+.nav{max-width:1080px;margin:0 auto;padding:22px 24px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px}
+.nav .brand{margin-right:auto;font-size:22px}.nav .ver{font-size:13px}
+.nav .links{display:flex;flex-wrap:wrap;gap:6px 26px}.nav a{text-decoration:none;padding:10px 0}
+.hero{padding-top:64px}
+.hero h1{font-size:clamp(38px,5.4vw,66px);margin-top:16px}
+.hero .lead{font-size:18px;max-width:38em;margin-top:20px}
+.ctarow{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.npm{padding:13px 22px;font-size:15px}
+.demo{margin-top:48px;max-width:860px;padding:30px 28px 26px;text-align:left}
+.dq{font-size:clamp(22px,2.8vw,32px);font-weight:700;margin-top:6px;line-height:1.45}
+.dsep{margin:22px 0 18px}
+.douts{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}.douts>div{flex:1 1 200px;min-width:0}
+.dl,.dk,.ds,.refnote,.kick{font-size:13px}.dv,.ds,.out{font-size:13.5px}
+.refnote{margin-top:18px}
+.sec{padding-top:84px}
+.head h2{font-size:clamp(28px,3.4vw,40px);margin-top:10px}
+.head .lead{font-size:18px;max-width:38em;margin-top:14px}
+.kick .num:after{content:" · "}
+.body{margin-top:30px}
+.cards3{display:flex;flex-wrap:wrap;gap:18px;align-items:stretch}.cards3>*{flex:1 1 300px;min-width:0}
+.card{padding:22px}
+.card h3{font-size:20px;margin-top:12px}.card .desc{margin-top:8px;font-size:15px}
+.tag{display:inline-block;font-size:12px;padding:2px 10px}
+.q{font-size:18px;font-weight:700;margin-top:12px}.out{margin-top:8px}
+.stats{display:flex;flex-wrap:wrap;margin-top:18px}.stat{flex:1 1 170px;padding:18px 20px}
+.sv{font-size:24px;font-weight:700}.sl{font-size:14px}
+.note,.subnote{font-size:14px;margin-top:12px}
+.steps{display:flex;flex-wrap:wrap;gap:18px;align-items:stretch}.step{flex:1.3 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px}.step:first-child{flex:1 1 250px}.step pre{flex:1}
+.code{padding:22px 24px}
+.helpers{display:flex;flex-wrap:wrap;gap:10px 32px;margin-top:18px;padding:20px 24px}.helper{flex:1 1 280px;min-width:0}.helper .desc{display:block;font-size:14.5px}
+.datagrid{display:flex;flex-wrap:wrap;gap:18px;align-items:stretch}.datagrid>pre{flex:1.1 1 400px;min-width:0}.datagrid>div{flex:1 1 380px;min-width:0}
+.fields{padding:8px 24px}.field{padding:14px 0}.field .desc{font-size:14.5px}
+.sub{font-size:20px;margin-top:40px;margin-bottom:16px}.sub+.subnote{margin-top:-10px;margin-bottom:16px}
+.variant{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.variant .q{margin-top:0}.mini{font-size:12.5px}
+.rows{display:flex;flex-direction:column;gap:18px}.row{display:flex;flex-wrap:wrap;gap:18px;align-items:stretch}.rowtext{flex:1 1 280px;min-width:0}.row>pre{flex:2.2 1 460px;min-width:0}
+.tblwrap{overflow-x:auto}.tbl{width:100%;min-width:860px;border-collapse:collapse;font-size:13.5px;text-align:left}.tbl th,.tbl td{padding:12px 16px}
+.limits .lt{font-weight:700}.limits ul{margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:15px}.limits li:before{content:"· "}
+.foot{padding:84px 0 64px}.cta{padding:44px 28px;text-align:center}.cta h2{font-size:clamp(26px,3.2vw,38px)}.cta .lead{margin:12px auto 0;max-width:32em}.cta .ctarow{justify-content:center}.cta a{padding:12px 6px;font-weight:600}
+.fine{font-size:13px;margin-top:22px;text-align:center}
+
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#e6e9f2;background:#090b12}
+.page{background:radial-gradient(900px 520px at 50% -80px,rgba(94,234,212,.22),transparent 70%),radial-gradient(700px 500px at 100% 38%,rgba(129,140,248,.14),transparent 70%),radial-gradient(700px 500px at 0% 72%,rgba(94,234,212,.10),transparent 70%)}
+h1,h2,h3{font-weight:300;letter-spacing:-0.03em}h1 b,h2 b{font-weight:700}
+.hero h1{font-weight:200}.head h2{font-weight:300}
+a{color:#e6e9f2}a:hover{color:#5eead4}
+mark{color:#5eead4;text-shadow:0 0 22px rgba(94,234,212,.55);font-weight:700}
+.nav a{color:#9aa3b8;font-size:14.5px}.ver,.kick,.dl,.dk,.ds,.refnote,.sl,.note,.subnote,.fine{color:#8f98ad}
+.lead,.desc{color:#b4bccd}
+.kick{font-family:"JetBrains Mono",monospace;color:#5eead4}
+.hero,.head{text-align:center}.hero .lead,.head .lead{margin-left:auto;margin-right:auto}.hero .ctarow{justify-content:center}
+.npm{background:#5eead4;color:#06251f;border-radius:10px;font-weight:700;box-shadow:0 0 40px rgba(94,234,212,.35)}
+.demo,.card,.helpers,.fields,.stats,.tblwrap{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10);border-radius:18px}
+.demo{margin-left:auto;margin-right:auto;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+.dsep{height:1px;background:linear-gradient(90deg,transparent,rgba(94,234,212,.6),transparent)}
+.dv,.out{color:#e6e9f2}.out{color:#5eead4}
+.tag{font-family:"JetBrains Mono",monospace;color:#5eead4;background:rgba(94,234,212,.10);border-radius:6px}
+.stat+.stat{border-left:1px solid rgba(255,255,255,.10)}.sv{font-weight:500;color:#fff}
+.code{background:#05070c;border:1px solid rgba(255,255,255,.10);border-radius:18px;color:#cfd6e6}.c{color:#6b7488}.hl{color:#5eead4}
+.mini{color:#b4bccd}
+code{color:#a5b4fc}.field+.field{border-top:1px solid rgba(255,255,255,.08)}
+.tbl th{color:#5eead4;font-weight:500;border-bottom:1px solid rgba(255,255,255,.14)}.tbl td{border-top:1px solid rgba(255,255,255,.06)}.tbl .raw{font-family:"Pretendard",sans-serif}
+.cta{border-radius:24px;border:1px solid rgba(94,234,212,.35);background:radial-gradient(500px 220px at 50% 0,rgba(94,234,212,.22),transparent 75%),rgba(255,255,255,.03)}
+
+.page{position:relative;overflow:hidden}
+.blob{position:absolute;width:620px;height:620px;border-radius:50%;filter:blur(90px);opacity:.22;pointer-events:none}
+.b1{background:#5eead4;top:-260px;left:50%;margin-left:-310px;animation:drift 14s ease-in-out infinite alternate}
+.b2{background:#818cf8;top:2200px;right:-300px;animation:drift 18s ease-in-out infinite alternate-reverse}
+.nav,.main{position:relative}
+.ic{width:20px;height:20px;fill:none;stroke:#5eead4;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.big{width:28px;height:28px}
+.pic{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(94,234,212,.10);border:1px solid rgba(94,234,212,.3);box-shadow:0 0 30px rgba(94,234,212,.15)}
+.hero .lead{font-size:19px}
+.dl{display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:#5eead4;animation:blink 1.4s ease-in-out infinite}
+.type{position:relative;display:inline-block;animation:typing 10s steps(22) infinite}
+.caret{position:absolute;top:8%;bottom:8%;right:-6px;width:2px;background:#5eead4;animation:blink .8s steps(2) infinite}
+.sweep{background:linear-gradient(rgba(94,234,212,.22),rgba(94,234,212,.22)) no-repeat 0 85%/0% 46%;border-radius:4px;animation:sweep 10s ease infinite}
+.flow{height:38px;display:flex;justify-content:center;margin:10px 0 6px}.flow i{width:2px;height:100%;background:linear-gradient(#5eead4,#5eead4) no-repeat 0 0/100% 40%,rgba(255,255,255,.12);animation:fall 1.6s linear infinite}
+.douts>div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center}
+.douts .ic{grid-row:span 2}.douts .dv{font-size:13px}
+.o1{animation:pop 10s ease infinite}.o2{animation:pop2 10s ease infinite}.o3{animation:pop3 10s ease infinite}
+.marq{margin-top:34px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.track{display:flex;gap:12px;width:max-content;animation:marq 40s linear infinite}
+.track span{white-space:nowrap;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#b4bccd;font-size:14.5px}
+.track span:nth-child(3n+1){color:#5eead4;border-color:rgba(94,234,212,.35)}
+.pulse{animation:pulse 2.6s ease-in-out infinite}
+.pipe{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:10px}
+.pstep{flex:0 1 220px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}.pstep h3{font-size:22px;font-weight:600;margin-top:10px}.pstep .desc{font-size:14.5px}
+.pline{flex:1 1 60px;max-width:140px;height:2px;margin-top:28px;background:rgba(255,255,255,.12);overflow:hidden}.pline i{display:block;width:40%;height:100%;background:#5eead4;box-shadow:0 0 12px #5eead4;animation:run 1.8s linear infinite}
+.stat{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center}.stat .ic{grid-row:span 2}
+.center{text-align:center}
+.use{display:flex;flex-direction:column;gap:10px}.ut{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#8f98ad}.use .q{margin:0;font-size:19px}.use .out{margin:0}
+.arr{display:inline-block;font-style:normal;animation:nudge 1.6s ease-in-out infinite}
+.card{transition:transform .2s,border-color .2s}.card:hover{transform:translateY(-4px);border-color:rgba(94,234,212,.5)}
+.st{display:flex;align-items:center;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}.chip{display:flex;gap:10px;align-items:center;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04)}.chip span{font-size:14px;color:#b4bccd}
+.field{display:flex;gap:14px;align-items:center}.field .desc{font-size:14px;margin:0}
+.variants{margin-top:18px}
+.rowtext{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.rowtext h3{margin-top:0;font-weight:600}.rowtext .desc{margin:0}
+.blink{animation:blink 1.4s ease-in-out infinite;display:inline-block}
+.limits{display:flex;align-items:center}.limits ul{margin:0;gap:14px}.limits li{display:flex;gap:12px;align-items:center}.limits li:before{content:none}
+@keyframes drift{to{transform:translate(120px,80px) scale(1.15)}}
+@keyframes blink{50%{opacity:.25}}
+@keyframes typing{0%{clip-path:inset(-10% 100% -10% -2%)}22%,96%{clip-path:inset(-10% -2% -10% -2%)}100%{clip-path:inset(-10% 100% -10% -2%)}}
+@keyframes sweep{0%,26%{background-size:0% 46%;color:inherit;text-shadow:none}36%,100%{background-size:100% 46%;color:#5eead4;text-shadow:0 0 22px rgba(94,234,212,.55)}}
+@keyframes fall{from{background-position:0 -60%,0 0}to{background-position:0 160%,0 0}}
+@keyframes pop{0%,38%{opacity:0;transform:translateY(10px)}44%,96%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes pop2{0%,44%{opacity:0;transform:translateY(10px)}50%,96%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes pop3{0%,50%{opacity:0;transform:translateY(10px)}56%,96%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes marq{to{transform:translateX(-50%)}}
+@keyframes pulse{50%{box-shadow:0 0 60px rgba(94,234,212,.6)}}
+@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@keyframes nudge{50%{transform:translateX(5px)}}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@supports (animation-timeline:view()){.rv{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 45%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="page"><div class="blob b1"></div><div class="blob b2"></div>
+<nav class="nav"><p class="brand"><b>언제</b> <span class="ver">eonje v0.3.1</span></p>
+<div class="links"><a href="#what">소개</a><a href="#where">활용</a><a href="#how">사용법</a><a href="#data">결과 데이터</a><a href="#attach">코드에 붙이기</a></div></nav>
+<main class="main">
+<header class="hero">
+<div class="htext">
+<p class="kick">한국어 날짜·시간 파서 · TypeScript</p>
+<h1>문장에 섞인 <mark>언제</mark>를<br>날짜 데이터로 꺼냅니다</h1>
+<p class="lead">사람이 쓰는 말을 넣으면, 어디에 적혔는지와 며칠 몇 시인지가 나옵니다.</p>
+<div class="ctarow"><p class="npm pulse">npm i eonje</p><a href="#how" class="more">3분 사용법 보기</a></div>
+</div>
+<div class="demo">
+<p class="dl"><span class="dot"></span>넣은 문장</p>
+<p class="dq"><span class="type"><span class="sweep">다음 주 화요일 오후 3시</span>까지 보고서 제출<i class="caret"></i></span></p>
+<div class="flow"><i></i></div>
+<div class="douts">
+<div class="o1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><p class="dk">찾은 글자</p><p class="dv">"다음 주 화요일 오후 3시"</p></div>
+<div class="o2"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><p class="dk">날짜</p><p class="dv">2026-12-29 15:00</p></div>
+<div class="o3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2 4 2 4H6"/></svg><p class="dk">역할</p><p class="dv">until · 마감</p></div>
+</div>
+</div>
+<div class="marq"><div class="track"><span>담주 화욜</span><span>모레 오전까지</span><span>설 연휴</span><span>3영업일 후</span><span>매주 월수금 저녁 7시</span><span>음력 8월 보름</span><span>이번 주말</span><span>내일 2시</span><span>25일부터 27일까지</span><span>지난주</span><span>구매 후 14일 이내</span><span>격주 화요일</span><span>담주 화욜</span><span>모레 오전까지</span><span>설 연휴</span><span>3영업일 후</span><span>매주 월수금 저녁 7시</span><span>음력 8월 보름</span><span>이번 주말</span><span>내일 2시</span><span>25일부터 27일까지</span><span>지난주</span><span>구매 후 14일 이내</span><span>격주 화요일</span></div></div><p class="refnote">결과는 모두 2026년 12월 23일 (수) 오전 10시 기준 실제 실행값입니다.</p></header><section class="sec" id="what"><div class="head rv"><p class="kick"><span class="num">01</span><span class="kname">소개</span></p><h2>어떤 라이브러리인가요</h2><p class="lead">한국어 문장에서 날짜와 시간만 골라 계산합니다. 서버 없이 바로 돕니다.</p></div><div class="body"><div class="pipe rv"><div class="pstep"><div class="pic"><svg class="ic big" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg></div><h3>찾기</h3><p class="desc">문장 속 위치와 글자</p></div><div class="pline"><i></i></div><div class="pstep"><div class="pic"><svg class="ic big" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg></div><h3>계산하기</h3><p class="desc">음력·공휴일·영업일까지</p></div><div class="pline"><i></i></div><div class="pstep"><div class="pic"><svg class="ic big" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17v.2"/></svg></div><h3>알리기</h3><p class="desc">추측한 부분과 다른 후보</p></div></div><div class="stats rv"><div class="stat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg><p class="sv">0개</p><p class="sl">의존성</p></div><div class="stat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-7 0-12 5-12 12v4M8 16h6c4-2 6-6 6-12M4 20l4-4"/></svg><p class="sv">29.8KB</p><p class="sl">gzip</p></div><div class="stat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><p class="sv">24µs</p><p class="sl">표현 하나</p></div><div class="stat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><p class="sv">98.5%</p><p class="sl">뉴스 문장 정확도</p></div><div class="stat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M6 20h12M5 8h14M5 8l-2 6h4zM19 8l-2 6h4z"/></svg><p class="sv">MIT</p><p class="sl">라이선스</p></div></div><p class="note center">언어 모델이 아니라 규칙으로 읽습니다. 같은 문장은 항상 같은 답.</p></div></section><section class="sec" id="where"><div class="head rv"><p class="kick"><span class="num">02</span><span class="kname">활용</span></p><h2>어디에 쓸 수 있나요</h2><p class="lead">사용자가 날짜를 글로 적는 곳이면 어디든.</p></div><div class="body"><div class="cards3 uses"><div class="card use rv"><p class="ut"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg><span>예약·주문 챗봇</span></p><p class="q"><mark>내일 저녁 7시</mark>에 4명 예약할게요</p><p class="out"><i class="arr">→</i> 12월 24일 (목) 오후 7시</p></div><div class="card use rv"><p class="ut"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16v-5a5 5 0 0 1 10 0v5l1.5 2h-13zM10.5 20a1.5 1.5 0 0 0 3 0"/></svg><span>할 일·리마인더</span></p><p class="q"><mark>모레 오전</mark>까지 초안 보내기</p><p class="out"><i class="arr">→</i> 12월 25일 (금) · until</p></div><div class="card use rv"><p class="ut"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a6 6 0 0 1 6-6h6M15 3l2 2-2 2M19 13a6 6 0 0 1-6 6H7M9 21l-2-2 2-2"/></svg><span>캘린더 빠른 추가</span></p><p class="q"><mark>매주 월수금 저녁 7시</mark> 운동</p><p class="out"><i class="arr">→</i> FREQ=WEEKLY;BYDAY=MO,WE,FR</p></div><div class="card use rv"><p class="ut"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16l-6 7v5l-4 2v-7z"/></svg><span>검색·필터</span></p><p class="q"><mark>지난주</mark> 주문 내역</p><p class="out"><i class="arr">→</i> 12월 14일 (월) ~ 20일 (일)</p></div><div class="card use rv"><p class="ut"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l18-8-6 16-3-7z"/></svg><span>여행·근태 신청</span></p><p class="q"><mark>25일부터 27일</mark>까지 제주 출장</p><p class="out"><i class="arr">→</i> 12월 25일 (금) ~ 27일 (일)</p></div><div class="card use rv"><p class="ut"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></svg><span>약관·고객센터</span></p><p class="q">구매 후 <mark>14일 이내</mark> 반품</p><p class="out"><i class="arr">→</i> 12월 20일 ~ 2027년 1월 3일</p></div></div></div></section><section class="sec" id="how"><div class="head rv"><p class="kick"><span class="num">03</span><span class="kname">사용법</span></p><h2>어떻게 쓰나요</h2><p class="lead">함수 하나면 됩니다. 설정도 사전도 없습니다.</p></div><div class="body"><div class="steps"><div class="step rv"><p class="st"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg><span class="tag">1</span> <b>설치</b></p><pre class="code">npm i eonje</pre></div><div class="step rv"><p class="st"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg><span class="tag">2</span> <b>문장 넣기</b></p><pre class="code">import { parse } from 'eonje';
+
+const results = parse(
+  '금요일 저녁 7시 회식'
+);</pre></div><div class="step rv"><p class="st"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg><span class="tag">3</span> <b>결과 꺼내기</b></p><pre class="code">const r = results[0];
+
+r.text          <span class="c">// '금요일 저녁 7시'</span>
+r.start.date()  <span class="c">// 12월 25일 19:00</span></pre></div></div><div class="chips rv"><p class="chip"><code>parseDate()</code><span>날짜 하나만</span></p><p class="chip"><code>describe()</code><span>보여 줄 글로</span></p><p class="chip"><code>occurrences()</code><span>반복 날짜 뽑기</span></p></div></div></section><section class="sec" id="data"><div class="head rv"><p class="kick"><span class="num">04</span><span class="kname">결과 데이터</span></p><h2>어떤 형태로 나오나요</h2><p class="lead">결과는 배열입니다. 한 칸은 이렇게 생겼습니다.</p></div><div class="body"><div class="datagrid rv"><pre class="code"><span class="c">// parse('다음 주 화요일 오후 3시까지 보고서 제출')[0]</span>
+{
+  <span class="hl">index</span>: 0,
+  <span class="hl">text</span>: '다음 주 화요일 오후 3시',
+  <span class="hl">start</span>: {
+    known:   { year: 2026, month: 12, day: 29,
+               weekday: 2, hour: 15, minute: 0 },
+    implied: { second: 0, millisecond: 0 },
+    date()   <span class="c">// 2026-12-29T06:00:00.000Z</span>
+  },
+  <span class="hl">end</span>: undefined,
+  <span class="hl">role</span>: 'until',
+  <span class="hl">ambiguities</span>: [],
+  <span class="hl">recurrence</span>: undefined
+}</pre><div class="fields"><div class="field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><div><p class="fn"><code>index</code> · <code>text</code></p><p class="desc">찾은 위치와 글자</p></div></div><div class="field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><div><p class="fn"><code>start</code> · <code>end</code></p><p class="desc">시작과 끝. <code class="in">date()</code>로 Date</p></div></div><div class="field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2 4 2 4H6"/></svg><div><p class="fn"><code>role</code></p><p class="desc">부터 · 까지 · 전 · 후 · 이내</p></div></div><div class="field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17v.2"/></svg><div><p class="fn"><code>ambiguities</code></p><p class="desc">추측한 부분. 비어 있으면 확실</p></div></div><div class="field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a6 6 0 0 1 6-6h6M15 3l2 2-2 2M19 13a6 6 0 0 1-6 6H7M9 21l-2-2 2-2"/></svg><div><p class="fn"><code>recurrence</code></p><p class="desc">반복일 때만. RRULE 포함</p></div></div></div></div><div class="cards3 variants"><div class="card variant rv"><p class="tag">모호할 때</p><p class="q"><mark>3시</mark>에 보자</p><pre class="mini">ambiguities: [{
+  kind: 'meridiem',
+  message: '오전·오후가 없어
+            오후 3시로 읽었어요',
+  alternatives: [ 오전 3시 Date ]
+}]</pre></div><div class="card variant rv"><p class="tag">기간일 때</p><p class="q"><mark>이번 주말</mark>에 볼까</p><pre class="mini">start.date()  // 12월 26일 (토)
+end.date()    // 12월 27일 (일)
+start.isCertain('hour')
+              // false</pre></div><div class="card variant rv"><p class="tag">반복일 때</p><p class="q"><mark>매주 월수금 저녁 7시</mark> 운동</p><pre class="mini">recurrence: {
+  freq: 'WEEKLY',
+  byDay: ['MO', 'WE', 'FR'],
+  rrule: 'FREQ=WEEKLY;BYDAY=MO,WE,FR'
+}</pre></div></div></div></section><section class="sec" id="attach"><div class="head rv"><p class="kick"><span class="num">05</span><span class="kname">코드에 붙이기</span></p><h2>내 서비스에는 어떻게 넣나요</h2><p class="lead">입력받는 곳에서 한 번 부르고, 나온 값을 날짜 칸에 넣으면 끝.</p></div><div class="body"><div class="rows"><div class="row rv"><div class="card rowtext"><div class="pic"><svg class="ic big" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></div><p class="tag">화면</p><h3>입력창 아래 미리보기</h3><p class="desc">칠 때마다 읽은 날짜를 보여 줍니다.</p></div><pre class="code">import { parse, describe } from 'eonje';
+
+function onChange(text) {
+  const [r] = parse(text);
+  if (!r) return hidePreview();
+
+  showPreview(describe(r));   <span class="c">// "12월 24일 (목) 오후 7시"</span>
+
+  if (r.ambiguities.length)
+    showHint(r.ambiguities[0].message);
+}</pre></div><div class="row rv"><div class="card rowtext"><div class="pic"><svg class="ic big" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5v.2M8 16.5v.2"/></svg></div><p class="tag">서버</p><h3>일정으로 저장</h3><p class="desc">원문은 두고 날짜 칸만 채웁니다.</p></div><pre class="code">import { parse } from 'eonje';
+
+app.post('/todos', async (req, res) =&gt; {
+  const text = req.body.text;
+  const [r] = parse(text);
+
+  await db.todos.insert({
+    raw: text,
+    starts_at: r?.start.date() ?? null,
+    ends_at: r?.end?.date() ?? null,
+    is_deadline: r?.role === 'until',
+    needs_confirm: !!r?.ambiguities.length,
+  });
+  res.sendStatus(201);
+});</pre></div><div class="row rv"><div class="card rowtext"><div class="pic"><svg class="ic big" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a6 6 0 0 1 6-6h6M15 3l2 2-2 2M19 13a6 6 0 0 1-6 6H7M9 21l-2-2 2-2"/></svg></div><p class="tag">캘린더</p><h3>반복 일정 내보내기</h3><p class="desc">표준 반복 규칙 문자열이 나옵니다.</p></div><pre class="code">import { parse, occurrences } from 'eonje';
+
+const [r] = parse('매주 월수금 저녁 7시 운동');
+
+calendar.add({
+  start: r.start.date(),
+  rrule: r.recurrence?.rrule,   <span class="c">// 'FREQ=WEEKLY;BYDAY=MO,WE,FR'</span>
+});
+
+occurrences(r, { limit: 3 });
+<span class="c">// 12월 23일 (수) 19:00, 12월 25일 (금) 19:00, 12월 28일 (월) 19:00</span></pre></div></div><h3 class="sub">저장하면 이런 줄이 됩니다</h3><div class="tblwrap rv"><table class="tbl"><thead><tr><th>raw</th><th>starts_at</th><th>ends_at</th><th>is_deadline</th><th>needs_confirm</th></tr></thead><tbody><tr><td class="raw">다음 주 화요일 오후 3시까지 보고서 제출</td><td>2026-12-29 15:00</td><td>null</td><td>true</td><td>false</td></tr><tr><td class="raw">내일 2시에 4명 예약</td><td>2026-12-24 14:00</td><td>null</td><td>false</td><td><mark class="blink">true</mark></td></tr><tr><td class="raw">25일부터 27일까지 제주 출장</td><td>2026-12-25 12:00</td><td>2026-12-27 12:00</td><td>false</td><td>false</td></tr></tbody></table></div><p class="note">“내일 2시”는 오전·오후가 없어 오후로 읽고 확인 표시를 붙입니다. 시각은 한국 시간.</p><h3 class="sub">옵션과 범위</h3><div class="datagrid opts rv"><pre class="code">parse(text, {
+  ref: new Date(),         <span class="c">// 기준 시각</span>
+  timezone: 'Asia/Seoul',  <span class="c">// 기본값</span>
+  forward: false,          <span class="c">// 지난 날짜도 허용</span>
+  meridiem: '24h',         <span class="c">// "3시"를 새벽 3시로</span>
+  anchors: { 구매: 주문일 },   <span class="c">// "구매 후 14일"</span>
+  extraHolidays: ['2027-03-03'],
+});</pre><div class="card limits"><ul><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>서버가 어디든 한국 시간으로 계산</span></li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14a7 7 0 1 1-9-9 6 6 0 0 0 9 9z"/></svg><span>음력은 2000~2061년</span></li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2 4 2 4H6"/></svg><span>임시공휴일·선거일은 직접 추가</span></li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span>“주 3회” 같은 횟수 반복은 미지원</span></li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg><span>거친 댓글에서는 놓침이 늘어남 (리뷰 59.1%)</span></li></ul></div></div></div></section><footer class="foot"><div class="cta rv"><h2>날짜 입력 칸에 문장을 받아 보세요</h2><p class="lead">설치하고 한 줄이면 됩니다.</p>
+<div class="ctarow"><p class="npm pulse">npm i eonje</p><a href="#">GitHub</a><a href="#">문서</a><a href="#">평가 방법</a></div></div>
+<p class="fine">언제 eonje · MIT · 의존성 없음</p></footer>
+</main></div>
+<!-- TODO: 첫 화면 문장 칸을 실제 입력으로 바꿀 때 사용: <script src="./eonje.iife.js"></script> 후 window.Eonje.parse(...) -->
+</body>
+</html>

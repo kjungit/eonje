@@ -1,0 +1,63 @@
+{
+  "name": "eonje",
+  "version": "0.3.1",
+  "description": "한국어 날짜·시간 표현 파서: '내일 오후 3시', '다음 주 화요일', '25일부터 27일까지'를 실제 날짜로",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "license": "MIT",
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && esbuild src/index.ts --bundle --format=esm --target=es2019 --charset=utf8 --outfile=dist/index.js && esbuild src/index.ts --bundle --format=cjs --target=es2019 --charset=utf8 --outfile=dist/index.cjs",
+    "test": "tsx --test test/*.test.ts",
+    "test:tz": "TZ=UTC tsx --test test/*.test.ts && TZ=America/Los_Angeles tsx --test test/*.test.ts && TZ=Asia/Kolkata tsx --test test/*.test.ts",
+    "typecheck": "tsc -p . --noEmit",
+    "eval": "tsx eval/run.ts && tsx eval/run-holdout.ts",
+    "bench": "tsx bench/run.ts",
+    "size": "node scripts/size.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run smoke",
+    "eval:klue": "sh eval/klue/fetch.sh && tsx eval/klue/run.ts dev"
+  },
+  "keywords": [
+    "korean",
+    "date",
+    "parser",
+    "natural language",
+    "chrono",
+    "한국어",
+    "날짜",
+    "시간"
+  ],
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "rrule": "^2.8.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kjungit/eonje.git"
+  },
+  "homepage": "https://github.com/kjungit/eonje#readme",
+  "bugs": {
+    "url": "https://github.com/kjungit/eonje/issues"
+  }
+}
