@@ -1,7 +1,7 @@
 // 결과를 확인 화면용 한국어로: "12월 25일 (금) 오후 3시"
 
-import type { ParsedComponents, ParsedResult } from './resolve';
-import { toWall, type TimeZone } from './tz';
+import type { ParsedComponents, ParsedResult } from './resolve.js';
+import { toWall, type TimeZone } from './tz.js';
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 

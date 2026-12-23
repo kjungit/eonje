@@ -1,7 +1,7 @@
 // 반복 일정: 규칙(RecSpec) → 날짜 펼치기, RFC 5545 RRULE(음력은 RFC 7529 RSCALE=DANGI), 한국어 설명
 
-import { addMonths, dayNum, daysInMonth, lunarMonthLength, solarToLunar, weekday, ymd } from './calendar';
-import { fromWall, toWall, type TimeZone } from './tz';
+import { addMonths, dayNum, daysInMonth, lunarMonthLength, solarToLunar, weekday, ymd } from './calendar.js';
+import { fromWall, toWall, type TimeZone } from './tz.js';
 
 export type Freq = 'MINUTELY' | 'HOURLY' | 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
 

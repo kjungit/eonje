@@ -6,12 +6,12 @@ import type {
   DayPart,
   DurAtom,
   TimeAtom,
-} from './tokens';
-import { addMonths, dayNum, daysInMonth, holidayDay, lunarMonthLength, lunarToSolar, solarToLunar, weekday, ymd } from './calendar';
-import { fromWall, toWall, type TimeZone, type Wall } from './tz';
-import { addBusinessDaysNum, nextHoliday, nextSubstitute, type HolidayOptions } from './holidays';
-import { describeRec, expand, firstDay, icalOf, rruleOf, type Freq, type RecSpec } from './recur';
-import { HOLIDAYS, LUNAR_MD_OF } from './calendar';
+} from './tokens.js';
+import { addMonths, dayNum, daysInMonth, holidayDay, lunarMonthLength, lunarToSolar, solarToLunar, weekday, ymd } from './calendar.js';
+import { fromWall, toWall, type TimeZone, type Wall } from './tz.js';
+import { addBusinessDaysNum, nextHoliday, nextSubstitute, type HolidayOptions } from './holidays.js';
+import { describeRec, expand, firstDay, icalOf, rruleOf, type Freq, type RecSpec } from './recur.js';
+import { HOLIDAYS, LUNAR_MD_OF } from './calendar.js';
 
 export type Component = 'year' | 'month' | 'day' | 'weekday' | 'hour' | 'minute' | 'second' | 'millisecond';
 

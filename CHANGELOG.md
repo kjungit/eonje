@@ -1,5 +1,14 @@
 # 변경 기록
 
+## 0.3.2
+
+npm 패키지 이름은 `eonje-date`. 동작은 0.3.1과 같고 패키지 구성만 고침.
+
+- **타입**: `moduleResolution`이 `node16`·`nodenext`인 TypeScript 프로젝트에서 타입이 `any`가 되던 것 고침. 타입 파일 사이의 경로에 확장자를 붙이고, `require`용 타입(`.d.cts`)을 따로 냄
+- 지원 Node를 18 이상으로 (16은 확인한 적이 없었음). CI에 Node 24 추가
+- 배포 전에 publint·arethetypeswrong으로 패키지 구성 검사
+- `demo/` 삭제: 랜딩(https://eonje-eta.vercel.app)의 입력 칸이 같은 역할
+
 ## 0.3.1
 
 전체 재검토에서 찾은 문제.

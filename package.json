@@ -1,6 +1,6 @@
 {
   "name": "eonje-date",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "한국어 날짜·시간 표현 파서: '내일 오후 3시', '다음 주 화요일', '25일부터 27일까지'를 실제 날짜로",
   "type": "module",
   "main": "dist/index.cjs",
@@ -8,9 +8,14 @@
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
   },
   "files": [
@@ -21,7 +26,7 @@
   "sideEffects": false,
   "license": "MIT",
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && esbuild src/index.ts --bundle --format=esm --target=es2019 --charset=utf8 --outfile=dist/index.js && esbuild src/index.ts --bundle --format=cjs --target=es2019 --charset=utf8 --outfile=dist/index.cjs",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && esbuild src/index.ts --bundle --format=esm --target=es2019 --charset=utf8 --outfile=dist/index.js && esbuild src/index.ts --bundle --format=cjs --target=es2019 --charset=utf8 --outfile=dist/index.cjs && node scripts/dts.mjs",
     "test": "tsx --test test/*.test.ts",
     "test:tz": "TZ=UTC tsx --test test/*.test.ts && TZ=America/Los_Angeles tsx --test test/*.test.ts && TZ=Asia/Kolkata tsx --test test/*.test.ts",
     "typecheck": "tsc -p . --noEmit",
@@ -30,8 +35,9 @@
     "size": "node scripts/size.mjs",
     "smoke": "node scripts/smoke.mjs",
     "build:site": "esbuild src/index.ts --bundle --format=iife --global-name=Eonje --target=es2019 --charset=utf8 --minify --outfile=site/eonje.iife.js",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run smoke",
-    "eval:klue": "sh eval/klue/fetch.sh && tsx eval/klue/run.ts dev"
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run smoke && npm run check:pkg",
+    "eval:klue": "sh eval/klue/fetch.sh && tsx eval/klue/run.ts dev",
+    "check:pkg": "publint && attw --pack ."
   },
   "keywords": [
     "korean",
@@ -44,14 +50,16 @@
     "시간"
   ],
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
+    "publint": "^0.3.25",
     "rrule": "^2.8.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   },
   "engines": {
-    "node": ">=16"
+    "node": ">=18"
   },
   "repository": {
     "type": "git",

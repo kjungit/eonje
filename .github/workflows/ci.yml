@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [18, 20, 22]
+        node: [18, 20, 22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +22,7 @@ jobs:
       - run: npm run test:tz
       - run: npm run build
       - run: npm run smoke
+      - run: npm run check:pkg
       - run: npm run eval
       - name: site 번들이 src와 같은지 확인
         run: npm run build:site && git diff --exit-code site/eonje.iife.js
