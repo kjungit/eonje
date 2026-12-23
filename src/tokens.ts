@@ -1,8 +1,8 @@
 // 1단계: 문장에서 날짜·시간 조각(atom)을 찾는다.
 // 각 조각은 작은 정규식 하나가 맡고, 같은 자리에서는 가장 긴 조각을 고른다.
 
-import { NATIVE, NATIVE_RE, parseSino, readNumber, type NumKind } from './numbers';
-import { daysInMonth } from './calendar';
+import { NATIVE, NATIVE_RE, parseSino, readNumber, type NumKind } from './numbers.js';
+import { daysInMonth } from './calendar.js';
 
 export type DayPart = 'dawn' | 'morning' | 'am' | 'lunch' | 'day' | 'pm' | 'evening' | 'night';
 

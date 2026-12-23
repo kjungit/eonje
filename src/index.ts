@@ -1,22 +1,22 @@
 // eonje: 한국어 날짜·시간 표현 파서
 
-import { normalizeText } from './normalize';
-import { tokenize, type DayPart } from './tokens';
+import { normalizeText } from './normalize.js';
+import { tokenize, type DayPart } from './tokens.js';
 import {
   DEFAULT_DAY_PARTS,
   resolveAll,
   type ParsedResult,
   type ResolvedOptions,
-} from './resolve';
-import { checkTimeZone, toWall, type TimeZone } from './tz';
-import type { HolidayOptions } from './holidays';
+} from './resolve.js';
+import { checkTimeZone, toWall, type TimeZone } from './tz.js';
+import type { HolidayOptions } from './holidays.js';
 
-export { describe, type DescribeOptions } from './describe';
-export { ParsedComponents, occurrences } from './resolve';
-export type { Ambiguity, AmbiguityKind, Component, ParsedResult, Recurrence, Role } from './resolve';
-export type { DayPart } from './tokens';
-export type { TimeZone } from './tz';
-export { HOLIDAYS, holidayDay } from './calendar';
+export { describe, type DescribeOptions } from './describe.js';
+export { ParsedComponents, occurrences } from './resolve.js';
+export type { Ambiguity, AmbiguityKind, Component, ParsedResult, Recurrence, Role } from './resolve.js';
+export type { DayPart } from './tokens.js';
+export type { TimeZone } from './tz.js';
+export { HOLIDAYS, holidayDay } from './calendar.js';
 export {
   addBusinessDays,
   fromLunar,
@@ -29,9 +29,9 @@ export {
   type Holiday,
   type HolidayOptions,
   type LunarDate,
-} from './calendar-api';
+} from './calendar-api.js';
 
-export const VERSION = '0.3.1';
+export const VERSION = '0.3.2';
 
 export interface ParseOptions {
   /** 기준 시각. 기본: 지금 */

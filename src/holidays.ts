@@ -7,7 +7,7 @@
 // - 노동절은 2026년부터 공휴일. 제헌절은 2007년까지와 2026년부터 공휴일. 한글날은 2013년부터. 식목일은 2005년까지.
 // - 선거일·임시공휴일은 미리 알 수 없어 아래 목록(확인된 것) + extraHolidays 옵션으로 받는다.
 
-import { dayNum, lunarHoliday, weekday, ymd } from './calendar';
+import { dayNum, lunarHoliday, weekday, ymd } from './calendar.js';
 
 export interface Holiday {
   /** YYYY-MM-DD */

@@ -183,7 +183,7 @@ code{color:#a5b4fc}.field+.field{border-top:1px solid rgba(255,255,255,.08)}
 </head>
 <body>
 <div class="page"><div class="blob b1"></div><div class="blob b2"></div>
-<nav class="nav"><p class="brand"><b>언제</b> <span class="ver">eonje v0.3.1</span></p>
+<nav class="nav"><p class="brand"><b>언제</b> <span class="ver">eonje <span id="ver">v0.3.2</span></span></p>
 <div class="links"><a href="#what">소개</a><a href="#where">활용</a><a href="#how">사용법</a><a href="#data">결과 데이터</a><a href="#attach">코드에 붙이기</a><a href="https://github.com/kjungit/eonje" rel="noopener">GitHub</a></div></nav>
 <main class="main">
 <header class="hero">
@@ -328,6 +328,7 @@ occurrences(r, { limit: 3 });
   $('refnote').textContent = '위 입력 칸은 지금 시각 기준으로 계산합니다. 아래 예시 결과는 모두 2026년 12월 23일 (수) 오전 10시 기준 실제 실행값입니다.';
   sync();
 })();
+if (window.Eonje) document.getElementById('ver').textContent = 'v' + Eonje.VERSION;
 </script>
 </body>
 </html>

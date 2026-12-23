@@ -1,11 +1,11 @@
 // 날짜(Date) 단위로 쓰는 달력 도구: 공휴일, 영업일, 음력 변환
 
-import { dayNum, lunarToSolar, solarToLunar, ymd } from './calendar';
-import { addBusinessDaysNum, isBusinessDayNum, isHolidayDay, publicHolidays, type Holiday, type HolidayOptions } from './holidays';
-import { fromWall, toWall, type TimeZone } from './tz';
+import { dayNum, lunarToSolar, solarToLunar, ymd } from './calendar.js';
+import { addBusinessDaysNum, isBusinessDayNum, isHolidayDay, publicHolidays, type Holiday, type HolidayOptions } from './holidays.js';
+import { fromWall, toWall, type TimeZone } from './tz.js';
 
 export type { Holiday, HolidayOptions };
-export { publicHolidays, KNOWN_EXTRA_HOLIDAYS } from './holidays';
+export { publicHolidays, KNOWN_EXTRA_HOLIDAYS } from './holidays.js';
 
 export interface CalendarOptions extends HolidayOptions {
   /** 날짜를 볼 시간대. 기본 'Asia/Seoul' */

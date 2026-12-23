@@ -65,7 +65,7 @@ npm i eonje-date
 
 npm 패키지 이름은 `eonje-date`다 (`eonje`는 npm의 이름 유사도 규칙으로 쓸 수 없다).
 
-ESM·CommonJS 둘 다, Node 16+ 와 브라우저.
+ESM·CommonJS 둘 다, Node 18+ 와 브라우저. 타입 선언 포함.
 
 ## API
 
