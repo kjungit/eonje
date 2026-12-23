@@ -12,7 +12,9 @@ test('음력 표: 2000-02-05 ~ 2062-01-20 모든 날을 Intl 한국 음력과 �
     const p = Object.fromEntries(f.formatToParts(new Date(n * DAY_MS)).map((x) => [x.type, x.value]));
     const l = solarToLunar(n);
     assert.ok(l, `${JSON.stringify(ymd(n))}`);
-    const want = `${p.relatedYear}-${p.month}-${p.day}`;
+    // Node 18의 ICU는 월·일을 '01'처럼 0을 붙여 준다
+    const z = (v: string) => v.replace(/^0+(?=\d)/, '');
+    const want = `${p.relatedYear}-${z(p.month)}-${z(p.day)}`;
     const got = `${l.y}-${l.m}${l.leap ? 'bis' : ''}-${l.d}`;
     assert.equal(got, want, JSON.stringify(ymd(n)));
     assert.equal(lunarToSolar(l.y, l.m, l.d, l.leap), n);
