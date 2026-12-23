@@ -5,7 +5,7 @@
 **[직접 입력해 보기 → eonje-eta.vercel.app](https://eonje-eta.vercel.app)**
 
 ```ts
-import { parse, parseDate, describe, occurrences } from 'eonje';
+import { parse, parseDate, describe, occurrences } from 'eonje-date';
 
 parseDate('내일 오후 3시');            // Date
 
@@ -55,8 +55,10 @@ parseDate('3영업일 후');            // 주말·공휴일·대체공휴일을
 ## 설치
 
 ```sh
-npm i eonje
+npm i eonje-date
 ```
+
+npm 패키지 이름은 `eonje-date`다 (`eonje`는 npm의 이름 유사도 규칙으로 쓸 수 없다).
 
 ESM·CommonJS 둘 다, Node 16+ 와 브라우저.
 
